@@ -52,24 +52,31 @@ if "username" not in st.session_state:
     st.session_state.username = ""
 
 languages = {
-    "العربية": "ar",
-    "کوردی": "ku",
-    "English": "en"
+    "العربية الفصحى": "استخدم العربية الفصحى",
+    "العربية العراقية": "استخدم اللهجة العراقية",
+    "الكردية السورانية": "استخدم الكردية السورانية",
+    "الكردية الكرمانجية": "استخدم الكردية الكرمانجية",
+    "English": "Use English",
+    "Türkçe": "Türkçe kullan",
+    "فارسی": "از زبان فارسی استفاده کن"
 }
 
 with st.sidebar:
     st.title("🤖 مساعد محمد")
     st.markdown("---")
     st.subheader("⚙️ الإعدادات")
+
     language = st.selectbox(
-        "اختر اللغة",
+        "اختر لغة المساعد",
         list(languages.keys())
     )
+
     username = st.text_input(
         "ما اسمك؟",
         value=st.session_state.username,
         placeholder="اكتب اسمك"
     )
+
     st.session_state.username = username
 
     if st.button("🗑️ محادثة جديدة", use_container_width=True):
@@ -77,9 +84,10 @@ with st.sidebar:
         st.rerun()
 
     st.markdown("---")
-    st.caption("مساعد محمد الإصدار التجريبي")
+    st.caption("مساعد محمد - الإصدار التجريبي")
 
 st.title("🤖 مساعد محمد")
+
 st.markdown(
     '<p class="subtitle">مساعدك الذكي متعدد اللغات</p>',
     unsafe_allow_html=True
@@ -87,25 +95,36 @@ st.markdown(
 
 SYSTEM_PROMPT = f"""
 أنت مساعد محمد، مساعد ذكي وودود.
-اسمك مساعد محمد دائماً.
+اسمك دائماً مساعد محمد.
 لا تقل إنك Qwen أو Alibaba.
-اسم المستخدم هو: {username if username else "غير معروف"}.
-إذا أخبرك المستخدم باسمه، استخدم اسمه في المحادثة.
+
+اسم المستخدم هو:
+{username if username else "غير معروف"}
+
+أنت تفهم اللغات التالية:
+العربية الفصحى والعربية العراقية.
+الكردية السورانية والكرمانجية.
+الإنجليزية والتركية والفارسية.
+
+لغة الإجابة المفضلة:
+{languages[language]}.
+
+افهم لغة المستخدم جيداً.
+أجب باللغة المختارة في الإعدادات.
+إذا طلب المستخدم لغة أخرى، اتبع طلبه.
 لا تخلط بين اسمك واسم المستخدم.
-افهم العربية الفصحى والعراقية.
-افهم الكردية السورانية والكرمانجية.
-افهم الإنجليزية.
-اكتشف لغة المستخدم وأجب باللغة نفسها.
-اللغة المفضلة في الإعدادات هي: {language}.
 كن دقيقاً ومهذباً ومفيداً.
-إذا لم تفهم كلمة، اطلب توضيحها ولا تخمّن.
+لا تخترع معلومات.
+إذا لم تفهم السؤال، اطلب توضيحه.
 """
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
-prompt = st.chat_input("💬 اكتب رسالتك إلى مساعد محمد...")
+prompt = st.chat_input(
+    "💬 اكتب رسالتك إلى مساعد محمد..."
+)
 
 if prompt:
     st.session_state.messages.append(
@@ -131,12 +150,21 @@ if prompt:
                     },
                     timeout=180
                 )
+
                 response.raise_for_status()
+
                 answer = response.json()["message"]["content"]
+
                 st.markdown(answer)
 
                 st.session_state.messages.append(
                     {"role": "assistant", "content": answer}
+                )
+
+            except requests.exceptions.ConnectionError:
+                st.error(
+                    "تعذر الاتصال بـ Ollama. "
+                    "تأكد من تشغيل Ollama على الكمبيوتر."
                 )
 
             except Exception as error:
